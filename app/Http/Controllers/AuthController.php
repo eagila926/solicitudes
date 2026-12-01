@@ -30,7 +30,7 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        if (! in_array(Auth::user()->role, User::ROLES, true)) {
+        if (! Auth::user()->hasAnyRole(User::ROLES)) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

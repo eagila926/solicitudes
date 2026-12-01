@@ -129,6 +129,34 @@
                 padding: 0 12px;
             }
 
+            .checks {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .check {
+                display: flex;
+                min-height: 44px;
+                align-items: center;
+                gap: 10px;
+                border: 1px solid #c8d7d5;
+                border-radius: 8px;
+                background: white;
+                color: #193236;
+                font-size: 0.9rem;
+                font-weight: 700;
+                letter-spacing: 0;
+                padding: 0 12px;
+                text-transform: none;
+            }
+
+            .check input {
+                width: 18px;
+                height: 18px;
+                margin: 0;
+            }
+
             .error {
                 color: var(--danger);
                 font-size: 0.8rem;
@@ -193,6 +221,10 @@
                     grid-template-columns: 1fr;
                 }
 
+                .checks {
+                    grid-template-columns: 1fr;
+                }
+
                 .button,
                 button {
                     width: 100%;
@@ -213,7 +245,7 @@
 
             <section aria-labelledby="form-title">
                 <h1 id="form-title">Registrar usuario</h1>
-                <p>Crea usuarios internos con rol Admin, Supervisor o TTHH.</p>
+                <p>Crea usuarios internos y asigna uno o varios roles.</p>
             </section>
 
             @if (session('status'))
@@ -241,14 +273,24 @@
                     </div>
 
                     <div class="field field--full">
-                        <label for="role">Rol</label>
-                        <select id="role" name="role" required>
-                            <option value="">Selecciona un rol</option>
+                        <label>Roles</label>
+                        <div class="checks">
                             @foreach ($roles as $role)
-                                <option value="{{ $role }}" @selected(old('role') === $role)>{{ $role }}</option>
+                                <label class="check">
+                                    <input
+                                        name="roles[]"
+                                        type="checkbox"
+                                        value="{{ $role }}"
+                                        @checked(in_array($role, old('roles', []), true))
+                                    >
+                                    {{ $role }}
+                                </label>
                             @endforeach
-                        </select>
-                        @error('role')
+                        </div>
+                        @error('roles')
+                            <span class="error">{{ $message }}</span>
+                        @enderror
+                        @error('roles.*')
                             <span class="error">{{ $message }}</span>
                         @enderror
                     </div>

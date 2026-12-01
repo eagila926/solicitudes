@@ -236,7 +236,7 @@
                 <a class="brand" href="{{ url('/') }}">Escollanos</a>
 
                 <nav class="nav" aria-label="Acciones internas">
-                    @if (auth()->user()->role === 'Admin')
+                    @if (auth()->user()->hasRole('Admin'))
                         <a class="button button--primary" href="{{ route('admin.users.create') }}">Registrar usuario</a>
                     @endif
 
@@ -253,7 +253,7 @@
                     <h1 id="panel-title">Solicitudes</h1>
                     <p>Bienvenido, {{ auth()->user()->name }}. Consulta las solicitudes recibidas y filtralas por tipo.</p>
                 </div>
-                <span class="badge">{{ auth()->user()->role }}</span>
+                <span class="badge">{{ auth()->user()->displayRoles() }}</span>
             </section>
 
             <section class="panel" aria-label="Listado de solicitudes">

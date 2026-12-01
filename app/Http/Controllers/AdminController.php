@@ -26,24 +26,32 @@ class AdminController extends Controller
         'vacaciones' => 'Vacaciones',
     ];
 
+    private const PAISES_POR_ROL_SOLICITUDES_DINERO = [
+        'TTHH' => 'Ecuador',
+        'TTHH Peru' => 'Peru',
+        'TTHH Colombia' => 'Colombia',
+    ];
+
     public function index(Request $request): View
     {
+        $user = $request->user();
         $tipo = $request->query('tipo', 'todos');
+        $tiposSolicitud = $this->tiposSolicitudVisibles($user);
 
-        if ($tipo !== 'todos' && ! array_key_exists($tipo, self::TIPOS_SOLICITUD)) {
+        if ($tipo !== 'todos' && ! array_key_exists($tipo, $tiposSolicitud)) {
             $tipo = 'todos';
         }
 
         return view('panel', [
             'tipoSeleccionado' => $tipo,
-            'tiposSolicitud' => self::TIPOS_SOLICITUD,
-            'solicitudes' => $this->solicitudes($tipo),
+            'tiposSolicitud' => $tiposSolicitud,
+            'solicitudes' => $this->solicitudes($tipo, $user),
         ]);
     }
 
     public function createUser(): View
     {
-        abort_unless(auth()->user()?->role === 'Admin', 403);
+        abort_unless(auth()->user()?->hasRole('Admin'), 403);
 
         return view('admin.users.create', [
             'roles' => User::ROLES,
@@ -52,12 +60,13 @@ class AdminController extends Controller
 
     public function storeUser(Request $request): RedirectResponse
     {
-        abort_unless(auth()->user()?->role === 'Admin', 403);
+        abort_unless(auth()->user()?->hasRole('Admin'), 403);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', Rule::in(User::ROLES)],
+            'roles' => ['required', 'array', 'min:1'],
+            'roles.*' => ['required', 'distinct', Rule::in(User::ROLES)],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
@@ -68,12 +77,18 @@ class AdminController extends Controller
             ->with('status', 'Usuario registrado correctamente.');
     }
 
-    private function solicitudes(string $tipo): Collection
+    private function solicitudes(string $tipo, User $user): Collection
     {
         $solicitudes = collect();
 
-        if ($tipo === 'todos' || $tipo === 'anticipos') {
-            $solicitudes = $solicitudes->merge(Anticipo::query()->latest()->get()->map(fn (Anticipo $solicitud) => [
+        if ($this->debeMostrar($tipo, 'anticipos', $user)) {
+            $anticipos = Anticipo::query()->latest();
+
+            if (! $user->hasRole('Admin')) {
+                $anticipos->whereIn('pais', $this->paisesSolicitudesDineroPermitidos($user));
+            }
+
+            $solicitudes = $solicitudes->merge($anticipos->get()->map(fn (Anticipo $solicitud) => [
                 'tipo' => 'Anticipos',
                 'solicitante' => $solicitud->solicitante,
                 'correo' => $solicitud->correo_solicitante,
@@ -84,7 +99,7 @@ class AdminController extends Controller
             ]));
         }
 
-        if ($tipo === 'todos' || $tipo === 'medicamentos') {
+        if ($this->debeMostrar($tipo, 'medicamentos', $user)) {
             $solicitudes = $solicitudes->merge(Medicamento::query()->latest()->get()->map(fn (Medicamento $solicitud) => [
                 'tipo' => 'Medicamentos',
                 'solicitante' => $solicitud->solicitante,
@@ -96,7 +111,7 @@ class AdminController extends Controller
             ]));
         }
 
-        if ($tipo === 'todos' || $tipo === 'permisos') {
+        if ($this->debeMostrar($tipo, 'permisos', $user)) {
             $solicitudes = $solicitudes->merge(Permiso::query()->latest()->get()->map(fn (Permiso $solicitud) => [
                 'tipo' => 'Permisos',
                 'solicitante' => $solicitud->solicitante,
@@ -108,8 +123,14 @@ class AdminController extends Controller
             ]));
         }
 
-        if ($tipo === 'todos' || $tipo === 'prestamos') {
-            $solicitudes = $solicitudes->merge(Prestamo::query()->latest()->get()->map(fn (Prestamo $solicitud) => [
+        if ($this->debeMostrar($tipo, 'prestamos', $user)) {
+            $prestamos = Prestamo::query()->latest();
+
+            if (! $user->hasRole('Admin')) {
+                $prestamos->whereIn('pais', $this->paisesPrestamosPermitidos($user));
+            }
+
+            $solicitudes = $solicitudes->merge($prestamos->get()->map(fn (Prestamo $solicitud) => [
                 'tipo' => 'Prestamos',
                 'solicitante' => $solicitud->nombre_completo,
                 'correo' => $solicitud->correo_electronico,
@@ -120,7 +141,7 @@ class AdminController extends Controller
             ]));
         }
 
-        if ($tipo === 'todos' || $tipo === 'teletrabajos') {
+        if ($this->debeMostrar($tipo, 'teletrabajos', $user)) {
             $solicitudes = $solicitudes->merge(Teletrabajo::query()->latest()->get()->map(fn (Teletrabajo $solicitud) => [
                 'tipo' => 'Teletrabajo',
                 'solicitante' => $solicitud->nombre_solicitante,
@@ -132,7 +153,7 @@ class AdminController extends Controller
             ]));
         }
 
-        if ($tipo === 'todos' || $tipo === 'vacaciones') {
+        if ($this->debeMostrar($tipo, 'vacaciones', $user)) {
             $solicitudes = $solicitudes->merge(Vacacion::query()->latest()->get()->map(fn (Vacacion $solicitud) => [
                 'tipo' => 'Vacaciones',
                 'solicitante' => $solicitud->solicitante,
@@ -147,5 +168,82 @@ class AdminController extends Controller
         return $solicitudes
             ->sortByDesc('fecha')
             ->values();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function tiposSolicitudVisibles(User $user): array
+    {
+        if ($user->hasRole('Admin')) {
+            return self::TIPOS_SOLICITUD;
+        }
+
+        return array_intersect_key(self::TIPOS_SOLICITUD, array_flip($this->tiposPermitidos($user)));
+    }
+
+    private function debeMostrar(string $tipoSeleccionado, string $tipoSolicitud, User $user): bool
+    {
+        if ($tipoSeleccionado !== 'todos' && $tipoSeleccionado !== $tipoSolicitud) {
+            return false;
+        }
+
+        return in_array($tipoSolicitud, $this->tiposPermitidos($user), true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function tiposPermitidos(User $user): array
+    {
+        if ($user->hasRole('Admin')) {
+            return array_keys(self::TIPOS_SOLICITUD);
+        }
+
+        $tipos = [];
+
+        if ($user->hasRole('Supervisor')) {
+            $tipos = array_merge($tipos, ['permisos', 'teletrabajos', 'vacaciones']);
+        }
+
+        if ($this->paisesSolicitudesDineroPermitidos($user) !== []) {
+            $tipos = array_merge($tipos, ['anticipos', 'prestamos']);
+        }
+
+        if ($user->hasRole('Gerente')) {
+            $tipos[] = 'prestamos';
+        }
+
+        return array_values(array_unique($tipos));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function paisesSolicitudesDineroPermitidos(User $user): array
+    {
+        $paises = [];
+
+        foreach (self::PAISES_POR_ROL_SOLICITUDES_DINERO as $role => $pais) {
+            if ($user->hasRole($role)) {
+                $paises[] = $pais;
+            }
+        }
+
+        return array_values(array_unique($paises));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function paisesPrestamosPermitidos(User $user): array
+    {
+        $paises = $this->paisesSolicitudesDineroPermitidos($user);
+
+        if ($user->hasRole('Gerente')) {
+            $paises[] = 'Ecuador';
+        }
+
+        return array_values(array_unique($paises));
     }
 }

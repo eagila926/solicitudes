@@ -17,6 +17,10 @@ class User extends Authenticatable
         'Admin',
         'Supervisor',
         'TTHH',
+        'TTHH Peru',
+        'TTHH Colombia',
+        'Gerente',
+        'Contador',
     ];
 
     /**
@@ -28,6 +32,7 @@ class User extends Authenticatable
         'name',
         'email',
         'role',
+        'roles',
         'password',
     ];
 
@@ -52,5 +57,81 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getRolesAttribute(): array
+    {
+        return $this->parseRoles($this->attributes['role'] ?? null);
+    }
+
+    /**
+     * @param  string|array<int, string>|null  $value
+     */
+    public function setRoleAttribute(string|array|null $value): void
+    {
+        $this->attributes['role'] = $this->serializeRoles($value);
+    }
+
+    /**
+     * @param  string|array<int, string>|null  $value
+     */
+    public function setRolesAttribute(string|array|null $value): void
+    {
+        $this->attributes['role'] = $this->serializeRoles($value);
+    }
+
+    public function hasRole(string $role): bool
+    {
+        return in_array($role, $this->roles, true);
+    }
+
+    /**
+     * @param  array<int, string>  $roles
+     */
+    public function hasAnyRole(array $roles): bool
+    {
+        return count(array_intersect($roles, $this->roles)) > 0;
+    }
+
+    public function displayRoles(): string
+    {
+        return implode(', ', $this->roles);
+    }
+
+    /**
+     * @param  string|array<int, string>|null  $value
+     */
+    private function serializeRoles(string|array|null $value): string
+    {
+        return implode(',', $this->normalizeRoles($value));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function parseRoles(?string $value): array
+    {
+        if ($value === null || $value === '') {
+            return [];
+        }
+
+        return $this->normalizeRoles(explode(',', $value));
+    }
+
+    /**
+     * @param  string|array<int, string>|null  $value
+     * @return list<string>
+     */
+    private function normalizeRoles(string|array|null $value): array
+    {
+        $roles = is_array($value) ? $value : [$value];
+
+        return array_values(array_unique(array_filter(array_map(
+            static fn ($role) => is_string($role) ? trim($role) : null,
+            $roles
+        ))));
     }
 }
