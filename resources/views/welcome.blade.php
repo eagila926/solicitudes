@@ -188,6 +188,17 @@
                 outline: none;
             }
 
+            .request-card--disabled {
+                opacity: 0.65;
+                cursor: default;
+            }
+
+            .request-card--disabled:hover {
+                transform: none;
+                box-shadow: 0 16px 34px rgba(8, 30, 31, 0.05);
+                border-color: #ccd9d8;
+            }
+
             .request-card__top {
                 display: flex;
                 align-items: flex-start;
@@ -311,6 +322,7 @@
                 [
                     'title' => 'Registro de asistencia',
                     'code' => 'REQ_AST_07',
+                    'route' => 'asistencias.create',
                     'description' => 'Registra novedades de asistencia cuando exista olvido de marcación, trabajo externo, capacitación, soporte en campo, teletrabajo autorizado u otra justificación válida.',
                     'accent' => '#07823f',
                     'icon' => 'clipboard',
@@ -318,6 +330,7 @@
                 [
                     'title' => 'Permiso',
                     'code' => 'REQ_PRM_01',
+                    'route' => 'permisos.create',
                     'description' => 'Autorización formal para ausencias por asuntos personales.',
                     'accent' => '#07823f',
                     'icon' => 'calendar',
@@ -325,6 +338,7 @@
                 [
                     'title' => 'Vacaciones',
                     'code' => 'REQ_VAC_02',
+                    'route' => 'vacaciones.create',
                     'description' => 'Planifica y agenda tus días de descanso anual.',
                     'accent' => '#e6007e',
                     'icon' => 'plane',
@@ -332,6 +346,7 @@
                 [
                     'title' => 'Medicamentos',
                     'code' => 'REQ_MED_03',
+                    'route' => 'medicamentos.create',
                     'description' => 'Solicita medicamentos o registra requerimientos relacionados con salud ocupacional.',
                     'accent' => '#0b8f6d',
                     'icon' => 'pill',
@@ -339,6 +354,7 @@
                 [
                     'title' => 'Teletrabajo',
                     'code' => 'REQ_TEL_04',
+                    'route' => 'teletrabajos.create',
                     'description' => 'Gestiona jornadas remotas y deja constancia de las fechas autorizadas.',
                     'accent' => '#1f7a8c',
                     'icon' => 'laptop',
@@ -346,6 +362,7 @@
                 [
                     'title' => 'Anticipos',
                     'code' => 'REQ_ANT_05',
+                    'route' => 'anticipos.create',
                     'description' => 'Ingresa solicitudes de anticipo y da seguimiento al proceso de aprobación.',
                     'accent' => '#b26719',
                     'icon' => 'wallet',
@@ -353,6 +370,7 @@
                 [
                     'title' => 'Prestamos',
                     'code' => 'REQ_PRE_06',
+                    'route' => 'prestamos.create',
                     'description' => 'Registra pedidos de préstamo interno con la información necesaria para revisión.',
                     'accent' => '#6d5bd0',
                     'icon' => 'hand',
@@ -360,6 +378,7 @@
                 [
                     'title' => 'Horas Extra',
                     'code' => 'REQ_HEX_08',
+                    'route' => 'horasextras.create',
                     'description' => 'Reporta y solicita aprobación para horas adicionales de trabajo.',
                     'accent' => '#d92d20',
                     'icon' => 'clock',
@@ -403,7 +422,12 @@
 
             <section class="cards" aria-label="Formularios disponibles">
                 @foreach ($requests as $request)
-                    <a class="request-card" href="{{ $request['title'] === 'Anticipos' ? route('anticipos.create') : ($request['title'] === 'Teletrabajo' ? route('teletrabajos.create') : ($request['title'] === 'Medicamentos' ? route('medicamentos.create') : ($request['title'] === 'Vacaciones' ? route('vacaciones.create') : ($request['title'] === 'Prestamos' ? route('prestamos.create') : route('permisos.create'))))) }}" style="--accent: {{ $request['accent'] }}" aria-label="Rellenar formulario de {{ $request['title'] }}">
+                    @php($available = \Illuminate\Support\Facades\Route::has($request['route']))
+                    @if ($available)
+                        <a class="request-card" href="{{ route($request['route']) }}" style="--accent: {{ $request['accent'] }}" aria-label="Rellenar formulario de {{ $request['title'] }}">
+                    @else
+                        <div class="request-card request-card--disabled" style="--accent: {{ $request['accent'] }}" aria-disabled="true">
+                    @endif
                         <div class="request-card__top">
                             <span class="request-card__icon" aria-hidden="true">
                                 @switch($request['icon'])
@@ -439,12 +463,16 @@
                         <p>{{ $request['description'] }}</p>
 
                         <span class="request-card__action">
-                            Rellenar formulario
+                            {{ $available ? 'Rellenar formulario' : 'Próximamente' }}
                             <span class="request-card__arrow" aria-hidden="true">
                                 <svg class="icon" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg>
                             </span>
                         </span>
-                    </a>
+                    @if ($available)
+                        </a>
+                    @else
+                        </div>
+                    @endif
                 @endforeach
             </section>
         </main>
