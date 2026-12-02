@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Anticipo;
+use App\Models\Asistencia;
 use App\Models\Medicamento;
 use App\Models\Permiso;
 use App\Models\Prestamo;
+use App\Models\SolicitudAprobacion;
+use App\Models\SolicitudFlujo;
 use App\Models\Teletrabajo;
 use App\Models\User;
 use App\Models\Vacacion;
@@ -21,9 +24,11 @@ class AdminController extends Controller
         'anticipos' => 'Anticipos',
         'medicamentos' => 'Medicamentos',
         'permisos' => 'Permisos',
-        'prestamos' => 'Prestamos',
+        'prestamos' => 'Préstamos',
         'teletrabajos' => 'Teletrabajo',
         'vacaciones' => 'Vacaciones',
+        'asistencias' => 'Registro de asistencia',
+        'horasextras' => 'Horas extra',
     ];
 
     private const PAISES_POR_ROL_SOLICITUDES_DINERO = [
@@ -31,23 +36,83 @@ class AdminController extends Controller
         'TTHH Peru' => 'Peru',
         'TTHH Colombia' => 'Colombia',
     ];
-
+   
     public function index(Request $request): View
     {
         $user = $request->user();
+
         $tipo = $request->query('tipo', 'todos');
+
+        $estado = $request->query('estado', 'todos');
+
         $tiposSolicitud = $this->tiposSolicitudVisibles($user);
 
-        if ($tipo !== 'todos' && ! array_key_exists($tipo, $tiposSolicitud)) {
+        $estadosSolicitud = [
+            'pendiente' => 'Pendiente',
+            'aprobada' => 'Aprobada',
+            'rechazada' => 'Rechazada',
+            'registrada' => 'Registrada',
+        ];
+
+        if (
+            $tipo !== 'todos' &&
+            ! array_key_exists($tipo, $tiposSolicitud)
+        ) {
             $tipo = 'todos';
+        }
+
+        if (
+            $estado !== 'todos' &&
+            ! array_key_exists($estado, $estadosSolicitud)
+        ) {
+            $estado = 'todos';
+        }
+
+        $todas = $this->solicitudes('todos', $user);
+
+        $contadores = [
+            'pendiente' => 0,
+            'aprobada' => 0,
+            'rechazada' => 0,
+            'registrada' => 0,
+        ];
+
+        foreach ($todas as $solicitud) {
+
+            $codigo = strtolower($solicitud['estado']);
+
+            if (array_key_exists($codigo, $contadores)) {
+                $contadores[$codigo]++;
+            }
+        }
+
+        $solicitudes = $tipo === 'todos'
+            ? $todas
+            : $this->solicitudes($tipo, $user);
+
+        if ($estado !== 'todos') {
+
+            $solicitudes = $solicitudes
+                ->filter(function ($solicitud) use ($estado) {
+
+                    return strtolower(
+                        $solicitud['estado']
+                    ) === $estado;
+
+                })
+                ->values();
         }
 
         return view('panel', [
             'tipoSeleccionado' => $tipo,
+            'estadoSeleccionado' => $estado,
             'tiposSolicitud' => $tiposSolicitud,
-            'solicitudes' => $this->solicitudes($tipo, $user),
+            'estadosSolicitud' => $estadosSolicitud,
+            'solicitudes' => $solicitudes,
+            'contadores' => $contadores,
         ]);
     }
+
 
     public function createUser(): View
     {
@@ -79,6 +144,10 @@ class AdminController extends Controller
 
     private function solicitudes(string $tipo, User $user): Collection
     {
+        if ($user->hasRole('TTHH Colombia') && ! $user->hasRole('Admin')) {
+            return $this->solicitudesColombia($tipo, $user);
+        }
+    
         $solicitudes = collect();
 
         if ($this->debeMostrar($tipo, 'anticipos', $user)) {
@@ -194,20 +263,64 @@ class AdminController extends Controller
     /**
      * @return list<string>
      */
+    
     private function tiposPermitidos(User $user): array
     {
         if ($user->hasRole('Admin')) {
             return array_keys(self::TIPOS_SOLICITUD);
         }
 
+        /*
+        |--------------------------------------------------------------------------
+        | Flujos dinámicos de Colombia
+        |--------------------------------------------------------------------------
+        */
+
+        if ($user->hasRole('TTHH Colombia')) {
+
+            return SolicitudFlujo::query()
+                ->where('pais', 'Colombia')
+                ->where('activo', true)
+                ->whereHas('destinatarios', function ($query) use ($user) {
+
+                    $query->where(
+                        'email',
+                        strtolower(trim($user->email))
+                    )
+                    ->where('activo', true)
+                    ->whereIn('evento', [
+                        'aprobador',
+                        'registro',
+                    ]);
+
+                })
+                ->pluck('tipo')
+                ->unique()
+                ->values()
+                ->all();
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Permisos existentes de otros países
+        |--------------------------------------------------------------------------
+        */
+
         $tipos = [];
 
         if ($user->hasRole('Supervisor')) {
-            $tipos = array_merge($tipos, ['permisos', 'teletrabajos', 'vacaciones']);
+            $tipos = array_merge($tipos, [
+                'permisos',
+                'teletrabajos',
+                'vacaciones',
+            ]);
         }
 
         if ($this->paisesSolicitudesDineroPermitidos($user) !== []) {
-            $tipos = array_merge($tipos, ['anticipos', 'prestamos']);
+            $tipos = array_merge($tipos, [
+                'anticipos',
+                'prestamos',
+            ]);
         }
 
         if ($user->hasRole('Gerente')) {
@@ -216,6 +329,7 @@ class AdminController extends Controller
 
         return array_values(array_unique($tipos));
     }
+
 
     /**
      * @return list<string>
@@ -246,4 +360,131 @@ class AdminController extends Controller
 
         return array_values(array_unique($paises));
     }
+
+
+    private function solicitudesColombia(
+        string $tipo,
+        User $user
+    ): Collection {
+
+        $tiposPermitidos = $this->tiposPermitidos($user);
+
+        $query = SolicitudAprobacion::query()
+            ->with([
+                'flujo',
+                'solicitable',
+                'aprobador',
+            ])
+            ->where('pais', 'Colombia')
+            ->whereIn('tipo', $tiposPermitidos)
+            ->whereHas('flujo', function ($query) use ($user) {
+
+                $query->where('pais', 'Colombia')
+                    ->where('activo', true)
+                    ->whereHas('destinatarios', function ($query) use ($user) {
+
+                        $query->where(
+                            'email',
+                            strtolower(trim($user->email))
+                        )
+                        ->where('activo', true)
+                        ->whereIn('evento', [
+                            'aprobador',
+                            'registro',
+                        ]);
+
+                    });
+
+            });
+
+        if ($tipo !== 'todos') {
+            $query->where('tipo', $tipo);
+        }
+
+        return $query
+            ->latest()
+            ->get()
+            ->map(function (SolicitudAprobacion $solicitud) use ($user) {
+
+                $original = $solicitud->solicitable;
+
+                $detalle = match ($solicitud->tipo) {
+
+                    'medicamentos' =>
+                        $original?->medicamentos_solicitar ?? '',
+
+                    'anticipos' =>
+                        ($original?->tipo_solicitud ?? '')
+                        .' - $'.number_format(
+                            (float) $original?->monto_solicitado,
+                            2
+                        ),
+
+                    'prestamos' =>
+                        '$'.number_format(
+                            (float) $original?->monto_solicitado,
+                            2
+                        )
+                        .' - '.($original?->plazo_diferir ?? ''),
+
+                    'permisos' =>
+                        ($original?->forma_recuperar ?? '')
+                        .' - '.($original?->fecha_permiso ?? ''),
+
+                    'vacaciones' =>
+                        ($original?->fecha_desde ?? '')
+                        .' a '.($original?->fecha_hasta ?? ''),
+
+                    'teletrabajos' =>
+                        ($original?->fecha_inicio ?? '')
+                        .' a '.($original?->fecha_finalizacion ?? ''),
+
+                    'asistencias' =>
+                        $original?->tipo_nombre ?? 'Asistencia registrada',
+
+                    'horasextras' =>
+                        'Solicitud de horas extra',
+
+                    default => 'Solicitud registrada',
+                };
+
+                return [
+                    'id' => $solicitud->id,
+
+                    'uuid' => $solicitud->uuid,
+
+                    'tipo' => self::TIPOS_SOLICITUD[$solicitud->tipo]
+                        ?? $solicitud->tipo,
+
+                    'tipo_codigo' => $solicitud->tipo,
+
+                    'solicitante' => $solicitud->nombre_solicitante,
+
+                    'correo' => $solicitud->correo_solicitante,
+
+                    'pais' => $solicitud->pais,
+
+                    'estado' => $solicitud->estado_nombre,
+
+                    'estado_codigo' => $solicitud->estado,
+
+                    'detalle' => $detalle,
+
+                    'fecha' => $solicitud->created_at,
+
+                    'puede_resolver' =>
+                        $solicitud->puedeResolver($user),
+
+                    'requiere_aprobacion' =>
+                        $solicitud->flujo->requiere_aprobacion,
+
+                    'motivo_rechazo' =>
+                        $solicitud->motivo_rechazo,
+
+                    'fecha_resolucion' =>
+                        $solicitud->fecha_resolucion,
+                ];
+            });
+    }
+
 }

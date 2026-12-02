@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -22,6 +23,10 @@
 
             * {
                 box-sizing: border-box;
+            }
+
+            [hidden] {
+                display: none !important;
             }
 
             body {
@@ -159,6 +164,47 @@
                 font-weight: 700;
             }
 
+            .notice--error {
+                background: #fef3f2;
+                border-color: #fecdca;
+                color: var(--danger);
+            }
+
+            .notice--error ul {
+                padding-left: 20px;
+                margin-bottom: 0;
+            }
+
+            .workflow-info {
+                display: flex;
+                align-items: flex-start;
+                gap: 12px;
+                padding: 16px;
+                border: 1px solid #bfe8d5;
+                background: #effbf6;
+                color: #075e31;
+                border-radius: 8px;
+                font-size: 0.88rem;
+                line-height: 1.6;
+            }
+
+            .workflow-info svg {
+                width: 21px;
+                height: 21px;
+                flex-shrink: 0;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 2;
+                stroke-linecap: round;
+                stroke-linejoin: round;
+                margin-top: 2px;
+            }
+
+            .workflow-info strong {
+                display: block;
+                margin-bottom: 4px;
+            }
+
             .form-shell {
                 padding: 24px;
                 border: 1px solid #ccd9d8;
@@ -231,6 +277,12 @@
                 line-height: 1.35;
             }
 
+            .field-help {
+                color: #52676a;
+                font-size: 0.8rem;
+                line-height: 1.5;
+            }
+
             .actions {
                 display: flex;
                 justify-content: flex-end;
@@ -270,6 +322,11 @@
 
             .button--primary:hover {
                 background: var(--green-dark);
+            }
+
+            .button--primary:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
             }
 
             .button svg {
@@ -313,11 +370,21 @@
             }
         </style>
     </head>
+
     <body>
+
         <main class="page">
+
             <header class="topbar">
-                <a class="brand" href="{{ url('/') }}" aria-label="Escollanos Medicamentos Biologicos">
-                    <svg class="brand__symbol" viewBox="0 0 56 52" aria-hidden="true">
+
+                <a class="brand"
+                   href="{{ url('/') }}"
+                   aria-label="Escollanos Medicamentos Biológicos">
+
+                    <svg class="brand__symbol"
+                         viewBox="0 0 56 52"
+                         aria-hidden="true">
+
                         <path d="M28 1 55 49H1L28 1Z" fill="#e6007e"/>
                         <path d="M28 13 38 31H18L28 13Z" fill="#fff"/>
                         <path d="M18 31h20L28 49 18 31Z" fill="#fff"/>
@@ -325,113 +392,470 @@
                         <path d="M37 31 28 49h18L37 31Z" fill="#07823f"/>
                         <path d="M28 13 18 31h20L28 13Z" fill="#fff"/>
                         <path d="M28 13 23 22h10L28 13Z" fill="#07823f"/>
+
                     </svg>
+
                     <div>
                         <div class="brand__name">Escollanos</div>
-                        <div class="brand__tagline">Medicamentos Biologicos</div>
+                        <div class="brand__tagline">
+                            Medicamentos Biológicos
+                        </div>
                     </div>
+
                 </a>
 
                 <a class="back-link" href="{{ url('/') }}">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m12 19-7-7 7-7"/>
+                        <path d="M19 12H5"/>
+                    </svg>
+
                     Volver
+
                 </a>
+
             </header>
 
             <section class="intro" aria-labelledby="form-title">
+
                 <div class="eyebrow">REQ_MED_03</div>
-                <h1 id="form-title">Solicitud de medicamentos</h1>
-                <p class="lead">Cuando envies este formulario, tus datos se guardaran solo con la informacion que proporciones aqui.</p>
+
+                <h1 id="form-title">
+                    Solicitud de medicamentos
+                </h1>
+
+                <p class="lead">
+                    Completa los siguientes campos para registrar
+                    tu solicitud de medicamentos.
+                    Verifica que la información proporcionada sea correcta.
+                </p>
+
             </section>
 
+            {{-- MENSAJE DE ÉXITO --}}
+
             @if (session('status'))
-                <p class="notice">{{ session('status') }}</p>
+
+                <p class="notice" role="status">
+                    {{ session('status') }}
+                </p>
+
             @endif
 
-            <form class="form-shell" method="POST" action="{{ route('medicamentos.store') }}">
+            {{-- ERRORES DE VALIDACIÓN --}}
+
+            @if ($errors->any())
+
+                <div class="notice notice--error" role="alert">
+
+                    Por favor, revisa los siguientes campos:
+
+                    <ul>
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+
+                </div>
+
+            @endif
+
+            <form
+                id="medicamentos-form"
+                class="form-shell"
+                method="POST"
+                action="{{ route('medicamentos.store') }}"
+            >
+
                 @csrf
 
                 <div class="form-grid">
-                    <div class="field">
-                        <label for="pais">Pais</label>
+
+                    {{-- PAÍS --}}
+
+                    <div class="field field--full">
+
+                        <label for="pais">
+                            País *
+                        </label>
+
                         <select id="pais" name="pais" required>
-                            <option value="">Selecciona un pais</option>
+
+                            <option value="">
+                                Selecciona un país
+                            </option>
+
                             @foreach ($paises as $pais)
-                                <option value="{{ $pais }}" @selected(old('pais') === $pais)>{{ $pais }}</option>
+
+                                <option
+                                    value="{{ $pais }}"
+                                    @selected(old('pais') === $pais)
+                                >
+                                    {{ $pais === 'Peru' ? 'Perú' : $pais }}
+                                </option>
+
                             @endforeach
+
                         </select>
+
                         @error('pais')
-                            <span class="error">{{ $message }}</span>
+                            <span class="error">
+                                {{ $message }}
+                            </span>
                         @enderror
+
                     </div>
 
+                    {{-- INFORMACIÓN DEL FLUJO COLOMBIA --}}
+
+                    <div
+                        id="workflow-colombia"
+                        class="field--full workflow-info"
+                        @if(old('pais') !== 'Colombia') hidden @endif
+                    >
+
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M12 11v5"/>
+                            <path d="M12 7h.01"/>
+                        </svg>
+
+                        <div>
+
+                            <strong>
+                                Proceso de aprobación — Colombia
+                            </strong>
+
+                            Tu solicitud será enviada al responsable
+                            de aprobación de Colombia.
+
+                            Recibirás una notificación por correo
+                            electrónico cuando se registre y cuando
+                            sea aprobada o rechazada.
+
+                        </div>
+
+                    </div>
+
+                    {{-- SOLICITANTE --}}
+
                     <div class="field">
-                        <label for="solicitante">Solicitante</label>
-                        <input id="solicitante" name="solicitante" type="text" value="{{ old('solicitante') }}" placeholder="Nombre Apellido" autocomplete="name" required>
+
+                        <label for="solicitante">
+                            Solicitante *
+                        </label>
+
+                        <input
+                            id="solicitante"
+                            name="solicitante"
+                            type="text"
+                            value="{{ old('solicitante') }}"
+                            placeholder="Nombres y apellidos"
+                            autocomplete="name"
+                            maxlength="255"
+                            required
+                        >
+
                         @error('solicitante')
-                            <span class="error">{{ $message }}</span>
+                            <span class="error">
+                                {{ $message }}
+                            </span>
                         @enderror
+
                     </div>
+
+                    {{-- CORREO ELECTRÓNICO --}}
 
                     <div class="field">
-                        <label for="correo_solicitante">Correo del solicitante</label>
-                        <input id="correo_solicitante" name="correo_solicitante" type="email" value="{{ old('correo_solicitante') }}" autocomplete="email" required>
+
+                        <label for="correo_solicitante">
+                            Correo del solicitante *
+                        </label>
+
+                        <input
+                            id="correo_solicitante"
+                            name="correo_solicitante"
+                            type="email"
+                            value="{{ old('correo_solicitante') }}"
+                            placeholder="correo@empresa.com"
+                            autocomplete="email"
+                            maxlength="255"
+                            required
+                        >
+
+                        <span
+                            id="correo-help"
+                            class="field-help"
+                            @if(old('pais') !== 'Colombia') hidden @endif
+                        >
+                            Utilizaremos este correo para notificarte
+                            el estado de tu solicitud.
+                        </span>
+
                         @error('correo_solicitante')
-                            <span class="error">{{ $message }}</span>
+                            <span class="error">
+                                {{ $message }}
+                            </span>
                         @enderror
+
                     </div>
 
-                    <div class="field field--full">
-                        <label for="cajero">Cajero de su provincia</label>
-                        <select id="cajero" name="cajero" required>
-                            <option value="">Selecciona un cajero</option>
+                    {{-- CAJERO: NO APLICA PARA COLOMBIA --}}
+
+                    <div
+                        class="field field--full"
+                        id="campo-cajero"
+                        @if(old('pais') === 'Colombia') hidden @endif
+                    >
+
+                        <label for="cajero">
+                            Cajero de su provincia *
+                        </label>
+
+                        <select
+                            id="cajero"
+                            name="cajero"
+                            @if(old('pais') === 'Colombia')
+                                disabled
+                            @else
+                                required
+                            @endif
+                        >
+
+                            <option value="">
+                                Selecciona un cajero
+                            </option>
+
                             @foreach ($cajeros as $cajero)
-                                <option value="{{ $cajero }}" @selected(old('cajero') === $cajero)>{{ $cajero }}</option>
+
+                                <option
+                                    value="{{ $cajero }}"
+                                    @selected(old('cajero') === $cajero)
+                                >
+                                    {{ $cajero }}
+                                </option>
+
                             @endforeach
+
                         </select>
+
                         @error('cajero')
-                            <span class="error">{{ $message }}</span>
+                            <span class="error">
+                                {{ $message }}
+                            </span>
                         @enderror
+
                     </div>
 
+                    {{-- MEDICAMENTOS --}}
+
                     <div class="field field--full">
-                        <label for="medicamentos_solicitar">Medicamentos a solicitar</label>
-                        <textarea id="medicamentos_solicitar" name="medicamentos_solicitar" required>{{ old('medicamentos_solicitar') }}</textarea>
+
+                        <label for="medicamentos_solicitar">
+                            Medicamentos a solicitar *
+                        </label>
+
+                        <textarea
+                            id="medicamentos_solicitar"
+                            name="medicamentos_solicitar"
+                            placeholder="Detalla los medicamentos y las cantidades solicitadas."
+                            maxlength="2000"
+                            required
+                        >{{ old('medicamentos_solicitar') }}</textarea>
+
                         @error('medicamentos_solicitar')
-                            <span class="error">{{ $message }}</span>
+                            <span class="error">
+                                {{ $message }}
+                            </span>
                         @enderror
+
                     </div>
 
+                    {{-- FORMA DE PAGO --}}
+
                     <div class="field field--full">
-                        <label for="forma_pago">Forma de pago</label>
-                        <select id="forma_pago" name="forma_pago" required>
-                            <option value="">Selecciona una opcion</option>
+
+                        <label for="forma_pago">
+                            Forma de pago *
+                        </label>
+
+                        <select
+                            id="forma_pago"
+                            name="forma_pago"
+                            required
+                        >
+
+                            <option value="">
+                                Selecciona una opción
+                            </option>
+
                             @foreach ($formasPago as $formaPago)
-                                <option value="{{ $formaPago }}" @selected(old('forma_pago') === $formaPago)>{{ $formaPago }}</option>
+
+                                <option
+                                    value="{{ $formaPago }}"
+                                    @selected(old('forma_pago') === $formaPago)
+                                >
+                                    {{ $formaPago }}
+                                </option>
+
                             @endforeach
+
                         </select>
+
                         @error('forma_pago')
-                            <span class="error">{{ $message }}</span>
+                            <span class="error">
+                                {{ $message }}
+                            </span>
                         @enderror
+
                     </div>
 
+                    {{-- PROPÓSITO --}}
+
                     <div class="field field--full">
-                        <label for="proposito_mas_tres_unidades">Proposito si solicita mas de 3 unidades</label>
-                        <textarea id="proposito_mas_tres_unidades" name="proposito_mas_tres_unidades" placeholder="Si no aplica, escribe No aplica." required>{{ old('proposito_mas_tres_unidades') }}</textarea>
+
+                        <label for="proposito_mas_tres_unidades">
+                            Propósito si solicita más de 3 unidades *
+                        </label>
+
+                        <textarea
+                            id="proposito_mas_tres_unidades"
+                            name="proposito_mas_tres_unidades"
+                            placeholder="Si no aplica, escribe No aplica."
+                            maxlength="2000"
+                            required
+                        >{{ old('proposito_mas_tres_unidades') }}</textarea>
+
                         @error('proposito_mas_tres_unidades')
-                            <span class="error">{{ $message }}</span>
+                            <span class="error">
+                                {{ $message }}
+                            </span>
                         @enderror
+
                     </div>
+
                 </div>
+
+                {{-- BOTONES --}}
 
                 <div class="actions">
-                    <a class="button button--ghost" href="{{ url('/') }}">Cancelar</a>
-                    <button class="button button--primary" type="submit">
-                        Guardar solicitud
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+
+                    <a
+                        class="button button--ghost"
+                        href="{{ url('/') }}"
+                    >
+                        Cancelar
+                    </a>
+
+                    <button
+                        id="btn-submit"
+                        class="button button--primary"
+                        type="submit"
+                    >
+
+                        <span id="btn-submit-text">
+                            Guardar solicitud
+                        </span>
+
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M5 12h14"/>
+                            <path d="m12 5 7 7-7 7"/>
+                        </svg>
+
                     </button>
+
                 </div>
+
             </form>
+
         </main>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+
+                const pais = document.getElementById('pais');
+
+                const campoCajero =
+                    document.getElementById('campo-cajero');
+
+                const cajero =
+                    document.getElementById('cajero');
+
+                const workflowColombia =
+                    document.getElementById('workflow-colombia');
+
+                const correoHelp =
+                    document.getElementById('correo-help');
+
+                const formulario =
+                    document.getElementById('medicamentos-form');
+
+                const botonEnviar =
+                    document.getElementById('btn-submit');
+
+                const textoBoton =
+                    document.getElementById('btn-submit-text');
+
+                function actualizarFormulario() {
+
+                    const esColombia = pais.value === 'Colombia';
+
+                    campoCajero.hidden = esColombia;
+
+                    cajero.disabled = esColombia;
+
+                    cajero.required = !esColombia;
+
+                    workflowColombia.hidden = !esColombia;
+
+                    correoHelp.hidden = !esColombia;
+
+                    if (esColombia) {
+                        cajero.value = '';
+                    }
+                }
+
+                pais.addEventListener(
+                    'change',
+                    actualizarFormulario
+                );
+
+                // Aplicar la configuración inicial y restaurar
+                // el comportamiento después de errores de validación.
+
+                actualizarFormulario();
+
+                // Reducir envíos accidentales por doble clic.
+
+                formulario.addEventListener('submit', function (event) {
+
+                    if (botonEnviar.disabled) {
+                        event.preventDefault();
+                        return;
+                    }
+
+                    botonEnviar.disabled = true;
+
+                    textoBoton.textContent = 'Guardando...';
+
+                });
+
+                // Restaurar el botón si el navegador recupera
+                // la página desde su historial.
+
+                window.addEventListener('pageshow', function () {
+
+                    botonEnviar.disabled = false;
+
+                    textoBoton.textContent = 'Guardar solicitud';
+
+                    actualizarFormulario();
+
+                });
+
+            });
+        </script>
+
     </body>
 </html>

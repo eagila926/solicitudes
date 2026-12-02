@@ -1,4 +1,3 @@
-
 <?php
 
 use App\Http\Controllers\AuthController;
@@ -11,6 +10,7 @@ use App\Http\Controllers\TeletrabajoController;
 use App\Http\Controllers\VacacionController;
 use App\Http\Controllers\AsistenciaController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AprobacionController;
 
 /*
 |--------------------------------------------------------------------------
@@ -129,10 +129,17 @@ Route::middleware('guest')->group(function () {
 |--------------------------------------------------------------------------
 */
 
+
 Route::middleware('auth')->group(function () {
 
     Route::get('/panel', [AdminController::class, 'index'])
         ->name('panel');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Gestión de usuarios
+    |--------------------------------------------------------------------------
+    */
 
     Route::get('/admin/usuarios/crear', [AdminController::class, 'createUser'])
         ->name('admin.users.create');
@@ -140,7 +147,35 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/usuarios', [AdminController::class, 'storeUser'])
         ->name('admin.users.store');
 
+    /*
+    |--------------------------------------------------------------------------
+    | Gestión de aprobaciones
+    |--------------------------------------------------------------------------
+    */
+
+    Route::prefix('aprobaciones')
+        ->name('aprobaciones.')
+        ->group(function () {
+
+            Route::get(
+                '/{solicitud}',
+                [AprobacionController::class, 'show']
+            )->name('show');
+
+            Route::post(
+                '/{solicitud}/aprobar',
+                [AprobacionController::class, 'aprobar']
+            )->name('aprobar');
+
+            Route::post(
+                '/{solicitud}/rechazar',
+                [AprobacionController::class, 'rechazar']
+            )->name('rechazar');
+
+        });
+
     Route::post('/logout', [AuthController::class, 'destroy'])
         ->name('logout');
 
 });
+

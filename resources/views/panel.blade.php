@@ -228,6 +228,129 @@
                     width: 100%;
                 }
             }
+
+            .summary-grid {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 16px;
+                margin-bottom: 24px;
+            }
+
+            .summary-card {
+                padding: 20px;
+                background: white;
+                border: 1px solid #d6e1df;
+                border-radius: 12px;
+                text-decoration: none;
+                color: var(--ink);
+                transition: transform 180ms ease;
+            }
+
+            .summary-card:hover {
+                transform: translateY(-3px);
+            }
+
+            .summary-card span {
+                display: block;
+                font-size: .8rem;
+                font-weight: 700;
+                color: var(--muted);
+            }
+
+            .summary-card strong {
+                display: block;
+                font-size: 2rem;
+                margin-top: 8px;
+            }
+
+            .summary-card--pendiente strong {
+                color: #a16207;
+            }
+
+            .summary-card--aprobada strong {
+                color: #07823f;
+            }
+
+            .summary-card--rechazada strong {
+                color: #b42318;
+            }
+
+            .summary-card--registrada strong {
+                color: #2563eb;
+            }
+
+            .badge--pendiente {
+                background: #fef3c7;
+                color: #92400e;
+                border-color: #fde68a;
+            }
+
+            .badge--aprobada {
+                background: #dcfce7;
+                color: #166534;
+                border-color: #bbf7d0;
+            }
+
+            .badge--rechazada {
+                background: #fee2e2;
+                color: #b91c1c;
+                border-color: #fecaca;
+            }
+
+            .badge--registrada {
+                background: #dbeafe;
+                color: #1d4ed8;
+                border-color: #bfdbfe;
+            }
+
+            .notice {
+                padding: 15px 18px;
+                border-radius: 8px;
+                background: #effbf6;
+                color: #075e31;
+                border: 1px solid #bfe8d5;
+                margin-bottom: 20px;
+            }
+
+            .notice--error {
+                background: #fef2f2;
+                border-color: #fecaca;
+                color: #b42318;
+            }
+
+            .filter-form {
+                display: flex;
+                gap: 12px;
+                flex-wrap: wrap;
+            }
+
+            .button--small {
+                min-height: 34px;
+                font-size: .68rem;
+                padding: 0 10px;
+                white-space: nowrap;
+            }
+
+            @media (max-width: 760px) {
+                .summary-grid {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 10px;
+                }
+
+                .summary-card {
+                    padding: 15px;
+                }
+
+                .filter-form {
+                    flex-direction: column;
+                    width: 100%;
+                }
+
+                .filter-form select {
+                    min-width: 0;
+                    width: 100%;
+                }
+            }
         </style>
     </head>
     <body>
@@ -256,53 +379,219 @@
                 <span class="badge">{{ auth()->user()->displayRoles() }}</span>
             </section>
 
+            @if (session('status'))
+                <div class="notice" role="status">
+                    {{ session('status') }}
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="notice notice--error" role="alert">
+                    @foreach ($errors->all() as $error)
+                        <div>{{ $error }}</div>
+                    @endforeach
+                </div>
+            @endif
+
+            <section class="summary-grid">
+
+                @foreach ([
+                    'pendiente' => 'Pendientes',
+                    'aprobada' => 'Aprobadas',
+                    'rechazada' => 'Rechazadas',
+                    'registrada' => 'Registradas',
+                ] as $codigo => $etiqueta)
+
+                    <a
+                        class="summary-card summary-card--{{ $codigo }}"
+                        href="{{ route('panel', [
+                            'tipo' => $tipoSeleccionado,
+                            'estado' => $codigo,
+                        ]) }}"
+                    >
+                        <span>{{ $etiqueta }}</span>
+                        <strong>{{ $contadores[$codigo] ?? 0 }}</strong>
+                    </a>
+
+                @endforeach
+
+            </section>
+       
             <section class="panel" aria-label="Listado de solicitudes">
+
                 <div class="filters">
-                    <form method="GET" action="{{ route('panel') }}">
-                        <select name="tipo" aria-label="Filtrar por tipo de solicitud" onchange="this.form.submit()">
-                            <option value="todos" @selected($tipoSeleccionado === 'todos')>Todas las solicitudes</option>
+
+                    <form
+                        class="filter-form"
+                        method="GET"
+                        action="{{ route('panel') }}"
+                    >
+
+                        <select
+                            name="tipo"
+                            aria-label="Tipo de solicitud"
+                            onchange="this.form.submit()"
+                        >
+
+                            <option value="todos"
+                                @selected($tipoSeleccionado === 'todos')>
+                                Todas las solicitudes
+                            </option>
+
                             @foreach ($tiposSolicitud as $valor => $etiqueta)
-                                <option value="{{ $valor }}" @selected($tipoSeleccionado === $valor)>{{ $etiqueta }}</option>
+
+                                <option value="{{ $valor }}"
+                                    @selected($tipoSeleccionado === $valor)>
+
+                                    {{ $etiqueta }}
+
+                                </option>
+
                             @endforeach
+
                         </select>
+
+                        <select
+                            name="estado"
+                            aria-label="Estado de la solicitud"
+                            onchange="this.form.submit()"
+                        >
+
+                            <option value="todos"
+                                @selected($estadoSeleccionado === 'todos')>
+                                Todos los estados
+                            </option>
+
+                            @foreach ($estadosSolicitud as $valor => $etiqueta)
+
+                                <option value="{{ $valor }}"
+                                    @selected($estadoSeleccionado === $valor)>
+
+                                    {{ $etiqueta }}
+
+                                </option>
+
+                            @endforeach
+
+                        </select>
+
                     </form>
 
-                    <span class="badge">{{ $solicitudes->count() }} registros</span>
+                    <span class="badge">
+                        {{ $solicitudes->count() }} registros
+                    </span>
+
                 </div>
 
                 @if ($solicitudes->isEmpty())
-                    <div class="empty">No hay solicitudes para el filtro seleccionado.</div>
+
+                    <div class="empty">
+                        No hay solicitudes para los filtros seleccionados.
+                    </div>
+
                 @else
+
                     <div class="table-wrap">
+
                         <table>
+
                             <thead>
                                 <tr>
+                                    <th>Referencia</th>
                                     <th>Tipo</th>
                                     <th>Solicitante</th>
                                     <th>Correo</th>
-                                    <th>Pais</th>
+                                    <th>País</th>
                                     <th>Detalle</th>
                                     <th>Estado</th>
                                     <th>Fecha</th>
+                                    <th>Acciones</th>
                                 </tr>
                             </thead>
+
                             <tbody>
+
                                 @foreach ($solicitudes as $solicitud)
+
                                     <tr>
+
+                                        <td>
+                                            @if (!empty($solicitud['uuid']))
+
+                                                SOL-{{ str_pad(
+                                                    $solicitud['id'],
+                                                    6,
+                                                    '0',
+                                                    STR_PAD_LEFT
+                                                ) }}
+
+                                            @else
+                                                —
+                                            @endif
+                                        </td>
+
                                         <td>{{ $solicitud['tipo'] }}</td>
+
                                         <td>{{ $solicitud['solicitante'] }}</td>
+
                                         <td>{{ $solicitud['correo'] }}</td>
+
                                         <td>{{ $solicitud['pais'] }}</td>
+
                                         <td>{{ $solicitud['detalle'] }}</td>
-                                        <td><span class="badge">{{ $solicitud['estado'] }}</span></td>
-                                        <td>{{ optional($solicitud['fecha'])->format('d/m/Y H:i') }}</td>
+
+                                        <td>
+                                            <span class="badge badge--{{ strtolower($solicitud['estado']) }}">
+
+                                                {{ $solicitud['estado'] }}
+
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            {{ optional($solicitud['fecha'])->format('d/m/Y H:i') }}
+                                        </td>
+
+                                        <td>
+
+                                            @if (!empty($solicitud['uuid']))
+
+                                                <a
+                                                    class="button button--small {{ !empty($solicitud['puede_resolver']) ? 'button--primary' : '' }}"
+                                                    href="{{ route(
+                                                        'aprobaciones.show',
+                                                        ['solicitud' => $solicitud['uuid']]
+                                                    ) }}"
+                                                >
+
+                                                    {{ !empty($solicitud['puede_resolver'])
+                                                        ? 'Gestionar'
+                                                        : 'Ver detalle' }}
+
+                                                </a>
+
+                                            @else
+
+                                                <span>—</span>
+
+                                            @endif
+
+                                        </td>
+
                                     </tr>
+
                                 @endforeach
+
                             </tbody>
+
                         </table>
+
                     </div>
+
                 @endif
+
             </section>
+
         </main>
     </body>
 </html>
