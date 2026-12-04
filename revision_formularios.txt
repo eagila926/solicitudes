@@ -1,0 +1,930 @@
+]633;E;{     for archivo in Anticipo Prestamo Vacacion Permiso Teletrabajo Asistencia\x3b do         echo ""\x3b         echo "=========================================="\x3b         echo "CONTROLADOR: ${archivo}Controller.php"\x3b         echo "=========================================="\x3b         cat "app/Http/Controllers/${archivo}Controller.php"\x3b          echo ""\x3b         echo "=========================================="\x3b         echo "MODELO: ${archivo}.php"\x3b         echo "=========================================="\x3b         cat "app/Models/${archivo}.php"\x3b     done\x3b      echo ""\x3b     echo "=========================================="\x3b     echo "VISTA DE ASISTENCIAS"\x3b     echo "=========================================="\x3b     cat resources/views/asistencias/create.blade.php\x3b  } > revision_formularios.txt;4611df9d-8ea6-47da-9f12-221458fe1863]633;C
+==========================================
+CONTROLADOR: AnticipoController.php
+==========================================
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Anticipo;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class AnticipoController extends Controller
+{
+    public const TIPOS_SOLICITUD = [
+        'Anticipo Sueldo',
+        'Anticipo Decimos',
+        'Anticipo Beneficios Sociales(Bonos)',
+    ];
+
+    public const TIPOS_CUENTA = [
+        'Ahorros',
+        'Corriente',
+    ];
+
+    public const PAISES = [
+        'Ecuador',
+        'Peru',
+        'Colombia',
+    ];
+
+    public function create(): View
+    {
+        return view('anticipos.create', [
+            'tiposSolicitud' => self::TIPOS_SOLICITUD,
+            'tiposCuenta' => self::TIPOS_CUENTA,
+            'paises' => self::PAISES,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'cedula' => ['required', 'string', 'max:20'],
+            'solicitante' => ['required', 'string', 'max:255'],
+            'correo_solicitante' => ['required', 'email', 'max:255'],
+            'tipo_solicitud' => ['required', 'in:'.implode(',', self::TIPOS_SOLICITUD)],
+            'monto_solicitado' => ['required', 'numeric', 'min:0.01', 'max:99999999.99'],
+            'motivo_solicitud' => ['required', 'string', 'max:2000'],
+            'banco' => ['required', 'string', 'max:255'],
+            'numero_cuenta' => ['required', 'string', 'max:40'],
+            'tipo_cuenta' => ['required', 'in:'.implode(',', self::TIPOS_CUENTA)],
+            'pais' => ['required', 'in:'.implode(',', self::PAISES)],
+        ], [
+            'monto_solicitado.min' => 'El monto solicitado debe ser mayor a cero.',
+            'monto_solicitado.max' => 'El monto solicitado excede el limite permitido.',
+        ]);
+
+        $validated['estado'] = 'Pendiente';
+        Anticipo::create($validated);
+
+        return redirect()
+            ->route('anticipos.create')
+            ->with('status', 'Solicitud de anticipo guardada correctamente.');
+    }
+}
+
+==========================================
+MODELO: Anticipo.php
+==========================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Anticipo extends Model
+{
+    protected $fillable = [
+        'cedula',
+        'solicitante',
+        'correo_solicitante',
+        'tipo_solicitud',
+        'monto_solicitado',
+        'motivo_solicitud',
+        'banco',
+        'numero_cuenta',
+        'tipo_cuenta',
+        'pais',
+        'estado',
+    ];
+}
+
+==========================================
+CONTROLADOR: PrestamoController.php
+==========================================
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Prestamo;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class PrestamoController extends Controller
+{
+    public const PAISES = [
+        'Ecuador',
+        'Peru',
+        'Colombia',
+    ];
+
+    public const TIPOS_CUENTA = [
+        'Ahorros',
+        'Corriente',
+    ];
+
+    public function create(): View
+    {
+        return view('prestamos.create', [
+            'paises' => self::PAISES,
+            'tiposCuenta' => self::TIPOS_CUENTA,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'pais' => ['required', 'in:'.implode(',', self::PAISES)],
+            'nombre_completo' => ['required', 'string', 'max:255'],
+            'cedula' => ['required', 'string', 'max:20'],
+            'correo_electronico' => ['required', 'email', 'max:255'],
+            'monto_solicitado' => ['required', 'numeric', 'min:0.01', 'max:99999999.99'],
+            'motivo_prestamo' => ['required', 'string', 'max:2000'],
+            'plazo_diferir' => ['required', 'string', 'max:100'],
+            'banco' => ['required', 'string', 'max:255'],
+            'tipo_cuenta' => ['required', 'in:'.implode(',', self::TIPOS_CUENTA)],
+            'numero_cuenta' => ['required', 'string', 'max:40'],
+        ], [
+            'monto_solicitado.min' => 'El monto solicitado debe ser mayor a cero.',
+            'monto_solicitado.max' => 'El monto solicitado excede el limite permitido.',
+        ]);
+
+        $validated['estado'] = 'Pendiente';
+        Prestamo::create($validated);
+
+        return redirect()
+            ->route('prestamos.create')
+            ->with('status', 'Solicitud de prestamo guardada correctamente.');
+    }
+}
+
+==========================================
+MODELO: Prestamo.php
+==========================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Prestamo extends Model
+{
+    protected $table = 'prestamos';
+
+    protected $fillable = [
+        'pais',
+        'nombre_completo',
+        'cedula',
+        'correo_electronico',
+        'monto_solicitado',
+        'motivo_prestamo',
+        'plazo_diferir',
+        'banco',
+        'tipo_cuenta',
+        'numero_cuenta',
+        'estado',
+    ];
+}
+
+==========================================
+CONTROLADOR: VacacionController.php
+==========================================
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Vacacion;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class VacacionController extends Controller
+{
+    public const PAISES = [
+        'Ecuador',
+        'Peru',
+        'Colombia',
+    ];
+
+    public const SUPERVISORES_POR_PAIS = [
+        'Ecuador' => [
+            'carlos.ayala@escollanos.com.ec',
+            'celia.moreta@escollanos.com.ec',
+            'daisy.moposita@escollanos.com.ec',
+            'diego.davila@escollanos.com.ec',
+            'evelyn.garcia@escollanos.com.ec',
+            'gabriela.febres@escollanos.com.ec',
+            'jose.alvear@escollanos.com.ec',
+            'pamela.torres@cam.med.ec',
+            'samantha.jaramillo@escollanos.com.ec',
+            'victor.paillacho@escollanos.com.ec',
+            'blanca.gavilanez@escollanos.com.ec',
+            'mariaelena.flores@escollanos.com',
+        ],
+        'Peru' => [
+            'gisella.gonzalez@escollanos.com.pe',
+        ],
+        'Colombia' => [
+            'ruby.rodriguez@escollanos.com.co',
+        ],
+    ];
+
+    public function create(): View
+    {
+        return view('vacaciones.create', [
+            'paises' => self::PAISES,
+            'supervisoresPorPais' => self::SUPERVISORES_POR_PAIS,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'pais' => ['required', 'in:'.implode(',', self::PAISES)],
+            'solicitante' => ['required', 'string', 'max:255'],
+            'correo_solicitante' => ['required', 'email', 'max:255'],
+            'supervisor' => ['required', 'email', function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                if (! in_array($value, self::SUPERVISORES_POR_PAIS[$request->input('pais')] ?? [], true)) {
+                    $fail('El supervisor seleccionado no corresponde al pais elegido.');
+                }
+            }],
+            'fecha_desde' => ['required', 'date'],
+            'fecha_hasta' => ['required', 'date', 'after_or_equal:fecha_desde'],
+            'numero_dias_solicitados' => ['required', 'numeric', 'min:0.5', 'max:365'],
+            'observaciones' => ['required', 'string', 'max:2000'],
+        ], [
+            'fecha_hasta.after_or_equal' => 'La fecha hasta debe ser igual o posterior a la fecha desde.',
+            'numero_dias_solicitados.numeric' => 'El numero de dias solicitados debe ser un numero.',
+            'numero_dias_solicitados.min' => 'El numero de dias solicitados debe ser mayor a cero.',
+            'numero_dias_solicitados.max' => 'El numero de dias solicitados excede el limite permitido.',
+        ]);
+
+        $validated['estado'] = 'Pendiente';
+        Vacacion::create($validated);
+
+        return redirect()
+            ->route('vacaciones.create')
+            ->with('status', 'Solicitud de vacaciones guardada correctamente.');
+    }
+}
+
+==========================================
+MODELO: Vacacion.php
+==========================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Vacacion extends Model
+{
+    protected $table = 'vacaciones';
+
+    protected $fillable = [
+        'pais',
+        'solicitante',
+        'correo_solicitante',
+        'supervisor',
+        'fecha_desde',
+        'fecha_hasta',
+        'numero_dias_solicitados',
+        'observaciones',
+        'estado',
+    ];
+}
+
+==========================================
+CONTROLADOR: PermisoController.php
+==========================================
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Permiso;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class PermisoController extends Controller
+{
+    public const PAISES = [
+        'Ecuador',
+        'Peru',
+        'Colombia',
+    ];
+
+    public const SUPERVISORES_POR_PAIS = [
+        'Ecuador' => [
+            'carlos.ayala@escollanos.com.ec',
+            'celia.moreta@escollanos.com.ec',
+            'daisy.moposita@escollanos.com.ec',
+            'diego.davila@escollanos.com.ec',
+            'evelyn.garcia@escollanos.com.ec',
+            'gabriela.febres@escollanos.com.ec',
+            'jose.alvear@escollanos.com.ec',
+            'pamela.torres@cam.med.ec',
+            'samantha.jaramillo@escollanos.com.ec',
+            'victor.paillacho@escollanos.com.ec',
+            'blanca.gavilanez@escollanos.com.ec',
+            'mariaelena.flores@escollanos.com',
+        ],
+        'Peru' => [
+            'gisella.gonzalez@escollanos.com.pe',
+        ],
+        'Colombia' => [
+            'ruby.rodriguez@escollanos.com.co',
+        ],
+    ];
+
+    public const FORMAS_RECUPERAR = [
+        'Permiso sin remuneracion',
+        'Reposicion de tiempo',
+        'Permiso IESS',
+        'Permiso bonos especiales',
+        'Permiso Cumpleaños',
+    ];
+
+    public function create(): View
+    {
+        return view('permisos.create', [
+            'paises' => self::PAISES,
+            'supervisoresPorPais' => self::SUPERVISORES_POR_PAIS,
+            'formasRecuperar' => self::FORMAS_RECUPERAR,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'pais' => ['required', 'in:'.implode(',', self::PAISES)],
+            'solicitante' => ['required', 'string', 'max:255'],
+            'correo' => ['required', 'email', 'max:255'],
+            'supervisor' => ['required', 'email', function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                if (! in_array($value, self::SUPERVISORES_POR_PAIS[$request->input('pais')] ?? [], true)) {
+                    $fail('El supervisor seleccionado no corresponde al pais elegido.');
+                }
+            }],
+            'fecha_permiso' => ['required', 'date'],
+            'hora_inicio_permiso' => ['required', 'date_format:H:i'],
+            'hora_fin_permiso' => ['required', 'date_format:H:i', 'after:hora_inicio_permiso'],
+            'motivo_permiso' => ['required', 'string', 'max:2000'],
+            'forma_recuperar' => ['required', 'in:'.implode(',', self::FORMAS_RECUPERAR)],
+            'detalle_recuperacion_tiempo' => ['required_if:forma_recuperar,Reposicion de tiempo', 'nullable', 'string', 'max:2000'],
+        ], [
+            'detalle_recuperacion_tiempo.required_if' => 'El detalle de recuperacion de tiempo es obligatorio cuando seleccionas Reposicion de tiempo.',
+            'hora_fin_permiso.after' => 'La hora fin del permiso debe ser posterior a la hora de inicio.',
+        ]);
+
+        $validated['estado'] = 'Pendiente';
+        Permiso::create($validated);
+
+        return redirect()
+            ->route('permisos.create')
+            ->with('status', 'Solicitud de permiso guardada correctamente.');
+    }
+
+}
+
+==========================================
+MODELO: Permiso.php
+==========================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Permiso extends Model
+{
+    protected $fillable = [
+        'pais',
+        'solicitante',
+        'correo',
+        'supervisor',
+        'fecha_permiso',
+        'hora_inicio_permiso',
+        'hora_fin_permiso',
+        'motivo_permiso',
+        'forma_recuperar',
+        'detalle_recuperacion_tiempo',
+        'estado',
+    ];
+}
+
+==========================================
+CONTROLADOR: TeletrabajoController.php
+==========================================
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Teletrabajo;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class TeletrabajoController extends Controller
+{
+    public const PAISES = [
+        'Ecuador',
+        'Peru',
+        'Colombia',
+    ];
+
+    public const SUPERVISORES_POR_PAIS = [
+        'Ecuador' => [
+            'carlos.ayala@escollanos.com.ec',
+            'celia.moreta@escollanos.com.ec',
+            'daisy.moposita@escollanos.com.ec',
+            'diego.davila@escollanos.com.ec',
+            'evelyn.garcia@escollanos.com.ec',
+            'gabriela.febres@escollanos.com.ec',
+            'jose.alvear@escollanos.com.ec',
+            'pamela.torres@cam.med.ec',
+            'samantha.jaramillo@escollanos.com.ec',
+            'victor.paillacho@escollanos.com.ec',
+            'blanca.gavilanez@escollanos.com.ec',
+            'mariaelena.flores@escollanos.com',
+        ],
+        'Peru' => [
+            'gisella.gonzalez@escollanos.com.pe',
+        ],
+        'Colombia' => [
+            'ruby.rodriguez@escollanos.com.co',
+        ],
+    ];
+
+    public function create(): View
+    {
+        return view('teletrabajos.create', [
+            'paises' => self::PAISES,
+            'supervisoresPorPais' => self::SUPERVISORES_POR_PAIS,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'pais' => ['required', 'in:'.implode(',', self::PAISES)],
+            'nombre_solicitante' => ['required', 'string', 'max:255'],
+            'cedula' => ['required', 'string', 'max:20'],
+            'correo_solicitante' => ['required', 'email', 'max:255'],
+            'supervisor' => ['required', 'email', function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                if (! in_array($value, self::SUPERVISORES_POR_PAIS[$request->input('pais')] ?? [], true)) {
+                    $fail('El supervisor seleccionado no corresponde al pais elegido.');
+                }
+            }],
+            'fecha_inicio' => ['required', 'date'],
+            'fecha_finalizacion' => ['required', 'date', 'after_or_equal:fecha_inicio'],
+            'motivo' => ['required', 'string', 'max:2000'],
+        ], [
+            'fecha_finalizacion.after_or_equal' => 'La fecha de finalizacion debe ser igual o posterior a la fecha de inicio.',
+        ]);
+
+        $validated['estado'] = 'Pendiente';
+        Teletrabajo::create($validated);
+
+        return redirect()
+            ->route('teletrabajos.create')
+            ->with('status', 'Solicitud de teletrabajo guardada correctamente.');
+    }
+}
+
+==========================================
+MODELO: Teletrabajo.php
+==========================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class Teletrabajo extends Model
+{
+    protected $fillable = [
+        'pais',
+        'nombre_solicitante',
+        'cedula',
+        'correo_solicitante',
+        'supervisor',
+        'fecha_inicio',
+        'fecha_finalizacion',
+        'motivo',
+        'estado',
+    ];
+}
+
+==========================================
+CONTROLADOR: AsistenciaController.php
+==========================================
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Asistencia;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+
+class AsistenciaController extends Controller
+{
+    public function create()
+    {
+        $tipos = Asistencia::TIPOS;
+
+        return view('asistencias.create', compact('tipos'));
+    }
+
+    public function store(Request $request)
+    {
+        $datos = $request->validate([
+            'cedula' => [
+                'required',
+                'string',
+                'max:20',
+                'regex:/^[a-zA-Z0-9\-]+$/',
+            ],
+            'nombre' => [
+                'required',
+                'string',
+                'max:150',
+            ],
+            'tipo_asistencia' => [
+                'required',
+                Rule::in(array_keys(Asistencia::TIPOS)),
+            ],
+        ]);
+
+        $ahora = now('America/Guayaquil');
+
+        Asistencia::create([
+            'user_id' => Auth::id(),
+            'cedula' => trim($datos['cedula']),
+            'nombre' => trim($datos['nombre']),
+            'tipo_asistencia' => $datos['tipo_asistencia'],
+            'fecha' => $ahora->toDateString(),
+            'hora' => $ahora->format('H:i:s'),
+        ]);
+
+        return redirect()
+            ->route('asistencias.create')
+            ->with(
+                'success',
+                'La asistencia se ha registrado correctamente.'
+            );
+    }
+}
+==========================================
+MODELO: Asistencia.php
+==========================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Asistencia extends Model
+{
+    protected $table = 'asistencias';
+
+    protected $fillable = [
+        'user_id',
+        'cedula',
+        'nombre',
+        'tipo_asistencia',
+        'fecha',
+        'hora',
+    ];
+
+    protected $casts = [
+        'fecha' => 'date',
+    ];
+
+    public const TIPOS = [
+        'teletrabajo' => 'Teletrabajo',
+        'motorizados' => 'Motorizados',
+        'fuera_oficina' => 'Trabajo fuera de oficina',
+    ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function getTipoNombreAttribute(): string
+    {
+        return self::TIPOS[$this->tipo_asistencia]
+            ?? $this->tipo_asistencia;
+    }
+}
+==========================================
+VISTA DE ASISTENCIAS
+==========================================
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Reporte de Asistencia | Escollanos</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            background: #f1f5f9;
+            font-family: Arial, sans-serif;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 640px;
+            margin: 30px auto;
+        }
+
+        .card {
+            background: #ffffff;
+            padding: 32px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,.07);
+        }
+
+        .header {
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 20px;
+            margin-bottom: 24px;
+        }
+
+        .brand {
+            font-size: 13px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: #1e5278;
+        }
+
+        h1 {
+            font-size: 26px;
+            margin: 12px 0;
+        }
+
+        .description {
+            color: #64748b;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .required {
+            color: #dc2626;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .form-control:focus {
+            border-color: #1e5278;
+            box-shadow: 0 0 0 3px rgba(30,82,120,.1);
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .radio-option:has(input:checked) {
+            border-color: #1e5278;
+            background: #f0f6fa;
+        }
+
+        input[type="radio"] {
+            accent-color: #1e5278;
+            width: 18px;
+            height: 18px;
+            margin: 0;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 15px;
+            background: #1e5278;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: bold;
+        }
+
+        .btn-submit:hover {
+            background: #163e5b;
+        }
+
+        .info {
+            background: #f1f5f9;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #475569;
+            margin-bottom: 22px;
+            line-height: 1.6;
+        }
+
+        .alert-success {
+            background: #dcfce7;
+            color: #166534;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .error {
+            display: block;
+            color: #dc2626;
+            font-size: 13px;
+            margin-top: 7px;
+        }
+
+        .footer {
+            text-align: center;
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 22px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            .container {
+                margin: 10px auto;
+            }
+
+            .card {
+                padding: 22px;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="card">
+
+        <div class="header">
+
+            <div class="brand">ESCOLLANOS</div>
+
+            <h1>Reporte de asistencia</h1>
+
+            <p class="description">
+                Complete los siguientes campos para registrar
+                su asistencia laboral.
+            </p>
+
+        </div>
+
+        @if(session('success'))
+            <div class="alert-success" role="status">
+                {{ session('success') }}
+            </div>
+        @endif
+
+        <form method="POST"
+              action="{{ route('asistencias.store') }}">
+
+            @csrf
+
+            <div class="form-group">
+
+                <label for="cedula" class="form-label">
+                    Cédula <span class="required">*</span>
+                </label>
+
+                <input
+                    type="text"
+                    name="cedula"
+                    id="cedula"
+                    class="form-control"
+                    placeholder="Ingrese su número de cédula"
+                    maxlength="20"
+                    value="{{ old('cedula') }}"
+                    required
+                >
+
+                @error('cedula')
+                    <span class="error">{{ $message }}</span>
+                @enderror
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="nombre" class="form-label">
+                    Nombre y apellido
+                    <span class="required">*</span>
+                </label>
+
+                <input
+                    type="text"
+                    name="nombre"
+                    id="nombre"
+                    class="form-control"
+                    placeholder="Ingrese sus nombres y apellidos"
+                    maxlength="150"
+                    value="{{ old('nombre', auth()->user()->name ?? '') }}"
+                    required
+                >
+
+                @error('nombre')
+                    <span class="error">{{ $message }}</span>
+                @enderror
+
+            </div>
+
+            <div class="form-group">
+
+                <label class="form-label">
+                    Reporta <span class="required">*</span>
+                </label>
+
+                @foreach($tipos as $valor => $nombre)
+
+                    <label class="radio-option">
+
+                        <input
+                            type="radio"
+                            name="tipo_asistencia"
+                            value="{{ $valor }}"
+                            @checked(old('tipo_asistencia') === $valor)
+                            required
+                        >
+
+                        <span>{{ $nombre }}</span>
+
+                    </label>
+
+                @endforeach
+
+                @error('tipo_asistencia')
+                    <span class="error">{{ $message }}</span>
+                @enderror
+
+            </div>
+
+            <div class="info">
+                <strong>Fecha y hora de registro</strong>
+                <p>
+                    Se registrarán automáticamente
+                    al enviar el formulario.
+                </p>
+            </div>
+
+            <button type="submit" class="btn-submit">
+                Registrar asistencia
+            </button>
+
+        </form>
+
+    </div>
+
+    <div class="footer">
+        Escollanos &copy; {{ date('Y') }}
+        | Sistema de gestión de solicitudes
+    </div>
+
+</div>
+
+</body>
+</html>
