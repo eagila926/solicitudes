@@ -11,7 +11,7 @@ use App\Http\Controllers\VacacionController;
 use App\Http\Controllers\AsistenciaController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AprobacionController;
-
+use App\Http\Controllers\HoraExtraController;
 /*
 |--------------------------------------------------------------------------
 | Página principal
@@ -35,6 +35,21 @@ Route::post('/permisos', [PermisoController::class, 'store'])
     ->name('permisos.store');
 
 /*
+|--------------------------------------------------------------------------
+| Solicitud de horas extra
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/horasextras/crear', [HoraExtraController::class, 'create'])
+    ->name('horasextras.create');
+
+Route::post('/horasextras', [HoraExtraController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('horasextras.store');
+
+    
+
+    /*
 |--------------------------------------------------------------------------
 | Solicitudes de anticipos
 |--------------------------------------------------------------------------

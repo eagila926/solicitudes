@@ -443,7 +443,9 @@ class AdminController extends Controller
                         $original?->tipo_nombre ?? 'Asistencia registrada',
 
                     'horasextras' =>
-                        'Solicitud de horas extra',
+                        ($original?->duracion ?? '')
+                        .' - '
+                        .($original?->motivo ?? ''),
 
                     default => 'Solicitud registrada',
                 };

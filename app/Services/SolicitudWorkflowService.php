@@ -13,6 +13,7 @@ use App\Models\SolicitudHistorial;
 use App\Models\Teletrabajo;
 use App\Models\User;
 use App\Models\Vacacion;
+use App\Models\HoraExtra;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,7 @@ class SolicitudWorkflowService
         'prestamos' => Prestamo::class,
         'teletrabajos' => Teletrabajo::class,
         'vacaciones' => Vacacion::class,
+        'horasextras' => HoraExtra::class,
     ];
 
     public function __construct(

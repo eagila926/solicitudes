@@ -431,6 +431,16 @@
                     'hora' => 'Hora de asistencia',
                 ],
 
+                'horasextras' => [
+                    'cedula' => 'Cédula',
+                    'supervisor' => 'Supervisor',
+                    'fecha_trabajo' => 'Fecha de trabajo',
+                    'hora_inicio' => 'Hora de inicio',
+                    'hora_fin' => 'Hora de finalización',
+                    'duracion' => 'Total de horas extra',
+                    'motivo' => 'Motivo de las horas extra',
+                ],
+
                 default => [],
             };
 
