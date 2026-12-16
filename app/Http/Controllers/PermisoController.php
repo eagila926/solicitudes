@@ -6,6 +6,8 @@ use App\Models\Permiso;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Services\SolicitudWorkflowService;
+use Illuminate\Support\Facades\DB;
 
 class PermisoController extends Controller
 {
@@ -55,7 +57,10 @@ class PermisoController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(
+        Request $request,
+        SolicitudWorkflowService $workflow
+    ): RedirectResponse
     {
         $validated = $request->validate([
             'pais' => ['required', 'in:'.implode(',', self::PAISES)],
@@ -78,7 +83,23 @@ class PermisoController extends Controller
         ]);
 
         $validated['estado'] = 'Pendiente';
-        Permiso::create($validated);
+
+        DB::transaction(function () use ($validated, $workflow) {
+
+            $permiso = Permiso::create($validated);
+
+            if ($permiso->pais === 'Colombia') {
+
+                $workflow->registrar(
+                    solicitable: $permiso,
+                    tipo: 'permisos',
+                    pais: $permiso->pais,
+                    nombreSolicitante: $permiso->solicitante,
+                    correoSolicitante: $permiso->correo
+                );
+            }
+
+        }, 3);
 
         return redirect()
             ->route('permisos.create')

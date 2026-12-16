@@ -6,6 +6,8 @@ use App\Models\Teletrabajo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Services\SolicitudWorkflowService;
+use Illuminate\Support\Facades\DB;
 
 class TeletrabajoController extends Controller
 {
@@ -46,7 +48,10 @@ class TeletrabajoController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(
+        Request $request,
+        SolicitudWorkflowService $workflow
+    ): RedirectResponse
     {
         $validated = $request->validate([
             'pais' => ['required', 'in:'.implode(',', self::PAISES)],

@@ -6,6 +6,8 @@ use App\Models\Anticipo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Services\SolicitudWorkflowService;
+use Illuminate\Support\Facades\DB;
 
 class AnticipoController extends Controller
 {
@@ -35,7 +37,10 @@ class AnticipoController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(
+        Request $request,
+        SolicitudWorkflowService $workflow
+    ): RedirectResponse
     {
         $validated = $request->validate([
             'cedula' => ['required', 'string', 'max:20'],
@@ -54,7 +59,23 @@ class AnticipoController extends Controller
         ]);
 
         $validated['estado'] = 'Pendiente';
-        Anticipo::create($validated);
+
+        DB::transaction(function () use ($validated, $workflow) {
+
+            $anticipo = Anticipo::create($validated);
+
+            if ($anticipo->pais === 'Colombia') {
+
+                $workflow->registrar(
+                    solicitable: $anticipo,
+                    tipo: 'anticipos',
+                    pais: $anticipo->pais,
+                    nombreSolicitante: $anticipo->solicitante,
+                    correoSolicitante: $anticipo->correo_solicitante
+                );
+            }
+
+        }, 3);
 
         return redirect()
             ->route('anticipos.create')

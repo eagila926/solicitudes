@@ -6,6 +6,8 @@ use App\Models\Prestamo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Services\SolicitudWorkflowService;
+use Illuminate\Support\Facades\DB;
 
 class PrestamoController extends Controller
 {
@@ -28,7 +30,10 @@ class PrestamoController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(
+        Request $request,
+        SolicitudWorkflowService $workflow
+    ): RedirectResponse
     {
         $validated = $request->validate([
             'pais' => ['required', 'in:'.implode(',', self::PAISES)],
@@ -47,7 +52,23 @@ class PrestamoController extends Controller
         ]);
 
         $validated['estado'] = 'Pendiente';
-        Prestamo::create($validated);
+
+        DB::transaction(function () use ($validated, $workflow) {
+
+            $prestamo = Prestamo::create($validated);
+
+            if ($prestamo->pais === 'Colombia') {
+
+                $workflow->registrar(
+                    solicitable: $prestamo,
+                    tipo: 'prestamos',
+                    pais: $prestamo->pais,
+                    nombreSolicitante: $prestamo->nombre_completo,
+                    correoSolicitante: $prestamo->correo_electronico
+                );
+            }
+
+        }, 3);
 
         return redirect()
             ->route('prestamos.create')

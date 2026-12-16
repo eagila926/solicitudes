@@ -6,6 +6,8 @@ use App\Models\Vacacion;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Services\SolicitudWorkflowService;
+use Illuminate\Support\Facades\DB;
 
 class VacacionController extends Controller
 {
@@ -46,7 +48,10 @@ class VacacionController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(
+        Request $request,
+        SolicitudWorkflowService $workflow
+    ): RedirectResponse
     {
         $validated = $request->validate([
             'pais' => ['required', 'in:'.implode(',', self::PAISES)],
@@ -69,7 +74,23 @@ class VacacionController extends Controller
         ]);
 
         $validated['estado'] = 'Pendiente';
-        Vacacion::create($validated);
+
+        DB::transaction(function () use ($validated, $workflow) {
+
+            $vacacion = Vacacion::create($validated);
+
+            if ($vacacion->pais === 'Colombia') {
+
+                $workflow->registrar(
+                    solicitable: $vacacion,
+                    tipo: 'vacaciones',
+                    pais: $vacacion->pais,
+                    nombreSolicitante: $vacacion->solicitante,
+                    correoSolicitante: $vacacion->correo_solicitante
+                );
+            }
+
+        }, 3);
 
         return redirect()
             ->route('vacaciones.create')
