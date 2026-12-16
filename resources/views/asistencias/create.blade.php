@@ -209,6 +209,29 @@
             @csrf
 
             <div class="form-group">
+                <label for="pais" class="form-label">
+                    País <span class="required">*</span>
+                </label>
+
+                <select name="pais" id="pais" class="form-control" required>
+
+                    <option value="">Seleccione un país</option>
+
+                    @foreach ($paises as $pais)
+                        <option value="{{ $pais }}"
+                            @selected(old('pais') === $pais)>
+                            {{ $pais === 'Peru' ? 'Perú' : $pais }}
+                        </option>
+                    @endforeach
+
+                </select>
+
+                @error('pais')
+                    <span class="error">{{ $message }}</span>
+                @enderror
+            </div>
+
+            <div class="form-group">
 
                 <label for="cedula" class="form-label">
                     Cédula <span class="required">*</span>
@@ -253,6 +276,27 @@
                     <span class="error">{{ $message }}</span>
                 @enderror
 
+            </div>
+
+            <div class="form-group">
+                <label for="correo_solicitante" class="form-label">
+                    Correo electrónico <span class="required">*</span>
+                </label>
+
+                <input
+                    type="email"
+                    name="correo_solicitante"
+                    id="correo_solicitante"
+                    class="form-control"
+                    value="{{ old('correo_solicitante', auth()->user()?->email ?? '') }}"
+                    placeholder="Ingrese su correo electrónico"
+                    maxlength="255"
+                    required
+                >
+
+                @error('correo_solicitante')
+                    <span class="error">{{ $message }}</span>
+                @enderror
             </div>
 
             <div class="form-group">

@@ -11,8 +11,10 @@ class Asistencia extends Model
 
     protected $fillable = [
         'user_id',
+        'pais',
         'cedula',
         'nombre',
+        'correo_solicitante',
         'tipo_asistencia',
         'fecha',
         'hora',
@@ -20,6 +22,12 @@ class Asistencia extends Model
 
     protected $casts = [
         'fecha' => 'date',
+    ];
+
+    public const PAISES = [
+        'Ecuador',
+        'Peru',
+        'Colombia',
     ];
 
     public const TIPOS = [
